@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Saga Pay · Трассировка платежа</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head><body>
+<header><div class="shell top"><div class="brand"><span class="mark">S</span> Saga<span>Pay</span></div><div class="env"><i></i> Локальный стенд</div></div></header>
+<main class="shell"><div class="intro"><div><h1>Трассировка платежа</h1><p>Проведи учебную оплату и проследи за каждым шагом Saga.</p></div><button id="historyBtn" class="secondary">↺ &nbsp; История</button></div>
+<div class="layout"><section class="panel map"><div class="sectionHead"><h2>Маршрут операции</h2><span class="pill" id="status" role="status">Ожидает запуска</span></div>
+<div class="canvas"><div class="route" id="route">
+<div class="node" data-service="api"><div class="icon"><svg viewBox="0 0 32 32"><path d="m11 10-6 6 6 6m10-12 6 6-6 6m-4-16-3 20"/></svg></div><strong>Платёжный API</strong><small>app · :8080</small><em>Оркестратор</em></div><div class="wire"></div>
+<div class="node" data-service="shop"><div class="icon"><svg viewBox="0 0 32 32"><path d="m5 13 3-7h16l3 7M7 16v10h18V16M5 13q2 6 6 0 3 6 6 0 3 6 6 0 3 5 4 0M13 26v-7h6v7"/></svg></div><strong>Магазин</strong><small>app · :8101</small><em>Резерв заказа</em></div><div class="wire"></div>
+<div class="node" data-service="bank"><div class="icon"><svg viewBox="0 0 32 32"><path d="m4 12 12-7 12 7zM8 16v8m5-8v8m6-8v8m5-8v8M4 27h24"/></svg></div><strong>Учебный банк</strong><small>bank · :8102</small><em>Списание</em></div></div></div>
+<div class="foot"><span class="db">▱ &nbsp; PostgreSQL</span><span>data · :5432 &nbsp; / &nbsp; 3 базы данных</span></div>
+</section>
+<section class="panel controls"><h2>Новый платёж</h2><form id="form"><label for="amount">Сумма платежа</label><div class="money"><input id="amount" inputmode="decimal" value="3000" required maxlength="12"><span>₽</span></div><label for="mode">Ответ банка</label><select id="mode"><option value="random">Случайный · 35% отказов</option><option value="success">Успешное списание</option><option value="decline">Отказ и компенсация</option></select><button id="submit" class="primary">Провести транзакцию <b>→</b></button><div id="error" role="alert"></div></form></section></div>
+<section class="panel trace"><div class="sectionHead"><div class="tabs" role="group" aria-label="Вид событий"><button id="timelineTab" aria-pressed="true">Трасса</button><button id="logsTab" aria-pressed="false">Логи <span id="count">0</span></button></div><code id="traceId">—</code></div><div id="events"></div></section>
+</main><dialog id="history"><div class="sectionHead"><h2>История платежей</h2><button id="close" class="secondary">Закрыть</button></div><div id="historyList"></div></dialog></body></html>

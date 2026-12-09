@@ -1,0 +1,54 @@
+name: saga-pay-demo
+x-service: &service
+  build: ./demo
+  image: saga-pay-demo:local
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+services:
+  api:
+    <<: *service
+    environment:
+      ROLE: api
+      DATABASE_URL: postgres://api:demo_api@postgres:5432/payments?sslmode=disable
+    ports:
+      - "127.0.0.1:${SAGA_PORT:-8080}:8080"
+    networks: [app, bank, data]
+  shop:
+    <<: *service
+    environment:
+      ROLE: shop
+      DATABASE_URL: postgres://shop:demo_shop@postgres:5432/shop?sslmode=disable
+    networks:
+      app:
+        aliases: [shop-app]
+      data: {}
+  bank:
+    <<: *service
+    environment:
+      ROLE: bank
+      DATABASE_URL: postgres://bank:demo_bank@postgres:5432/bank?sslmode=disable
+    networks:
+      bank:
+        aliases: [bank-private]
+      data: {}
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: local_demo_only
+    volumes:
+      - ledger:/var/lib/postgresql/data
+      - ./demo/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+    networks: [data]
+networks:
+  app: {}
+  bank: {internal: true}
+  data: {internal: true}
+volumes:
+  ledger: {}
