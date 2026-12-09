@@ -1,0 +1,39 @@
+flowchart TB
+    subgraph main["Оплата заказа через Saga"]
+        direction LR
+        accept["Принять платёж<br/>order_id 417 · 3 000 ₽"]
+        hold["Банк ставит hold<br/>Резервирует 3 000 ₽"]
+        reserve["Магазин резервирует товар"]
+        capture["Capture в банке<br/>Списывает 3 000 ₽"]
+        notify["Сообщить магазину<br/>Платёж проведён"]
+        accept --> hold --> reserve --> capture
+        capture -->|"Списание подтверждено сразу"| notify
+    end
+    subgraph out_of_stock["Товар недоступен"]
+        release_money["Снять денежный резерв"]
+    end
+    subgraph uncertain["Результат списания неизвестен"]
+        pending["«Уточняется»"]
+        reconcile["Сверка с банком по тому же ключу"]
+        complete["Подтвердить оплату<br/>Сообщить магазину"]
+        release_both["Освободить оба резерва<br/>Товар у магазина и деньги в банке"]
+        pending --> reconcile
+        reconcile -->|"Списание подтверждено"| complete
+        reconcile -->|"Окончательный отказ"| release_both
+        reconcile -->|"Ответ ещё неизвестен"| pending
+    end
+    reserve -->|"Нет товара"| release_money
+    capture -->|"Таймаут capture"| pending
+    uncertain ~~~ no_retry["При неизвестном результате повтор capture с новым ключом запрещён"]
+
+    classDef step fill:#eaf3ff,stroke:#aac8ec,color:#182b42
+    classDef success fill:#eaf6f0,stroke:#a3cfbf,color:#182b42
+    classDef release fill:#fff4e7,stroke:#e4cdb0,color:#182b42
+    classDef check fill:#f0edfd,stroke:#c6baeb,color:#182b42
+    class accept,hold,reserve,capture step
+    class notify,complete success
+    class release_money,release_both release
+    class pending,reconcile,no_retry check
+    style main fill:#f7f9fc,stroke:#cad8e8,color:#182b42
+    style out_of_stock fill:#fff4e7,stroke:#e4cdb0,color:#182b42
+    style uncertain fill:#f0edfd,stroke:#c6baeb,color:#182b42

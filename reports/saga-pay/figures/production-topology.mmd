@@ -1,0 +1,67 @@
+flowchart TB
+    traffic["3 000 внешних RPS<br/>600 новых оплат + 2 400 чтений/с<br/>Расчётная конфигурация • не развёрнута"]
+    lb["L7-балансировщик"]
+    traffic --> lb
+
+    subgraph zones["Три зоны доступности"]
+        direction LR
+        subgraph d["ru-central1-d"]
+            web_d["Магазин и API<br/>8 vCPU · 16 ГиБ"]
+            worker_d["Worker<br/>4 vCPU · 8 ГиБ"]
+            bank_d["Банк<br/>4 vCPU · 8 ГиБ"]
+            primary[("PostgreSQL · Primary<br/>16 vCPU · 64 ГиБ")]
+            telemetry_d["Приёмник телеметрии<br/>2 vCPU · 4 ГиБ"]
+            web_d ~~~ worker_d
+            web_d ~~~ bank_d
+            worker_d ~~~ primary
+            bank_d ~~~ primary
+            primary ~~~ telemetry_d
+        end
+        subgraph a["ru-central1-a"]
+            web_a["Магазин и API<br/>8 vCPU · 16 ГиБ"]
+            worker_a["Worker<br/>4 vCPU · 8 ГиБ"]
+            bank_a["Банк<br/>4 vCPU · 8 ГиБ"]
+            replica_a[("PostgreSQL · Реплика<br/>16 vCPU · 64 ГиБ")]
+            telemetry_a["Приёмник телеметрии<br/>2 vCPU · 4 ГиБ"]
+            web_a ~~~ worker_a
+            web_a ~~~ bank_a
+            worker_a ~~~ replica_a
+            bank_a ~~~ replica_a
+            replica_a ~~~ telemetry_a
+        end
+        subgraph b["ru-central1-b"]
+            web_b["Магазин и API<br/>8 vCPU · 16 ГиБ"]
+            worker_b["Worker<br/>4 vCPU · 8 ГиБ"]
+            bank_b["Банк<br/>4 vCPU · 8 ГиБ"]
+            replica_b[("PostgreSQL · Реплика<br/>16 vCPU · 64 ГиБ")]
+            telemetry_b["Приёмник телеметрии<br/>2 vCPU · 4 ГиБ"]
+            web_b ~~~ worker_b
+            web_b ~~~ bank_b
+            worker_b ~~~ replica_b
+            bank_b ~~~ replica_b
+            replica_b ~~~ telemetry_b
+        end
+    end
+
+    lb --> web_d & web_a & web_b
+    primary -->|"Репликация PostgreSQL"| replica_a
+    primary -->|"Репликация PostgreSQL"| replica_b
+    subgraph shared["Общие сервисы"]
+        direction LR
+        exports["Хранилище закрытых выгрузок"]
+        metrics["Агрегированная телеметрия"]
+    end
+    telemetry_d & telemetry_a & telemetry_b --> metrics
+    shared ~~~ failover["N−1 · При отказе зоны L7 направляет трафик в две оставшиеся зоны<br/>PostgreSQL перезапускает сбойный узел. При недоступности primary роль переходит к реплике"]
+
+    classDef ingress fill:#eaf3ff,stroke:#a6c6ed,color:#182b42
+    classDef db fill:#f0edfd,stroke:#c6baeb,color:#182b42
+    classDef tel fill:#eaf6f0,stroke:#a3cfbf,color:#182b42
+    classDef component fill:#fff,stroke:#cad8e8,color:#182b42
+    class traffic,lb,failover ingress
+    class web_d,web_a,web_b,worker_d,worker_a,worker_b,bank_d,bank_a,bank_b,exports component
+    class primary,replica_a,replica_b db
+    class telemetry_d,telemetry_a,telemetry_b,metrics tel
+    style d fill:#f0f6ff,stroke:#a6c6ed,color:#182b42
+    style a fill:#f0f6ff,stroke:#a6c6ed,color:#182b42
+    style b fill:#f0f6ff,stroke:#a6c6ed,color:#182b42

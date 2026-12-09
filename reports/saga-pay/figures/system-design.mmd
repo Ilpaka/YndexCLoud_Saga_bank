@@ -1,0 +1,40 @@
+flowchart TB
+    admin["Администратор"]
+    subgraph zone["ru-central1-d · ПРОЕКТ · Вычислительные ресурсы ещё не развёрнуты"]
+        subgraph app["ВМ приложения · 10.42.10.0/24"]
+            direction LR
+            nginx["Nginx"]
+            shop["Магазин · TCP 8101"]
+            payments["Платёжный API · TCP 8000"]
+            worker["Оркестратор · Worker и outbox"]
+            nginx --> shop
+            nginx --> payments
+            payments --> worker
+            worker --> shop
+        end
+        subgraph bank["ВМ учебного банка · Частная подсеть 10.42.40.0/24"]
+            bank_api["API банка · TCP 8102"]
+        end
+        subgraph pg["Managed PostgreSQL · 10.42.20.0/24"]
+            direction LR
+            shop_db[("shop_db · отдельная роль")]
+            payments_db[("payments_db · отдельная роль")]
+            bank_db[("bank_db · отдельная роль")]
+        end
+        worker -->|"TCP 8102"| bank_api
+        app -->|"TLS · TCP 6432"| pg
+        bank -->|"TLS · TCP 6432"| pg
+    end
+    admin -->|"SSH-туннель"| nginx
+    zone ~~~ docker["Будущий Docker повторит границы компонентов на одной машине"]
+
+    classDef ingress fill:#eaf3ff,stroke:#a6c6ed,color:#182b42
+    classDef db fill:#f0edfd,stroke:#c6baeb,color:#182b42
+    classDef future fill:#f7f9fc,stroke:#cad8e8,color:#43566e
+    class admin,nginx,shop,payments,worker ingress
+    class shop_db,payments_db,bank_db db
+    class docker future
+    style zone fill:#f7f9fc,stroke:#cad8e8,color:#182b42
+    style app fill:#f0f6ff,stroke:#a6c6ed,color:#182b42
+    style bank fill:#eaf6f0,stroke:#a3cfbf,color:#182b42
+    style pg fill:#f0edfd,stroke:#c6baeb,color:#182b42
